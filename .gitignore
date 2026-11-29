@@ -5,3 +5,4 @@ __pycache__/
 *credentials*.csv
 .DS_Store
 *.docx
+data/

@@ -3,40 +3,145 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>학사 길잡이 (테스트)</title>
+  <title>학사 길잡이</title>
   <style>
-    body { font-family: "Malgun Gothic", sans-serif; max-width: 640px; margin: 40px auto; padding: 0 16px; color: #222; }
-    h1 { font-size: 24px; }
-    .box { border: 1px solid #ccc; border-radius: 8px; padding: 16px; margin-top: 16px; }
-    button { padding: 8px 16px; font-size: 15px; cursor: pointer; }
-    pre { background: #f5f5f5; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+    :root { --main: #1f4e8c; --line: #d9dde3; --bg: #f5f7fa; --muted: #667085; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; background: var(--bg); color: #222; }
+    header { background: var(--main); color: #fff; padding: 14px 20px; }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 4px 0 0; font-size: 13px; opacity: .85; }
+    main { max-width: 760px; margin: 0 auto; padding: 16px; }
+    #chat { display: flex; flex-direction: column; gap: 12px; margin-bottom: 140px; }
+    .msg { padding: 12px 14px; border-radius: 10px; line-height: 1.6; white-space: pre-wrap; word-break: keep-all; }
+    .user { align-self: flex-end; background: var(--main); color: #fff; max-width: 80%; }
+    .bot { align-self: flex-start; background: #fff; border: 1px solid var(--line); max-width: 92%; }
+    .bot.err { border-color: #e0a3a3; background: #fff6f6; }
+    .sources { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 8px; display: grid; gap: 6px; }
+    .src { font-size: 13px; background: var(--bg); border-radius: 8px; padding: 8px 10px; white-space: normal; }
+    .src b { color: var(--main); }
+    .src .meta { color: var(--muted); font-size: 12px; }
+    .src a { color: var(--main); }
+    .hint { color: var(--muted); font-size: 13px; }
+    .examples button { margin: 4px 4px 0 0; border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
+    form { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 16px; }
+    .row { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
+    select, input, .send { font-size: 15px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+    input { flex: 1; min-width: 0; }
+    .send { background: var(--main); color: #fff; border: none; cursor: pointer; }
+    .send:disabled { opacity: .5; }
   </style>
 </head>
 <body>
-  <h1>학사 길잡이</h1>
-  <p>2주차 환경 구성 테스트 페이지입니다. S3에 올린 이 화면이 CloudFront로 보이고, 아래 버튼을 누르면 API Gateway → Lambda를 호출합니다.</p>
-
-  <div class="box">
-    <button id="btn">API 호출 테스트</button>
-    <pre id="out">아직 호출하지 않음</pre>
-  </div>
+  <header>
+    <h1>학사 길잡이</h1>
+    <p>충남대학교 컴퓨터인공지능학부 학사 공지·졸업요건 문서를 바탕으로 답하는 RAG 챗봇 (수업 과제용 MVP)</p>
+  </header>
+  <main>
+    <div id="chat">
+      <div class="msg bot">안녕하세요! 학사, 장학, 졸업 요건에 대해 물어보세요. 답변에 참고한 문서도 함께 보여 드려요.
+<span class="hint">※ 학부 홈페이지에 공개된 문서만 사용합니다. 중요한 내용은 원문 링크에서 꼭 다시 확인해 주세요.</span>
+        <div class="examples">
+          <button type="button">졸업하려면 몇 학점을 들어야 하나요?</button>
+          <button type="button">국가장학금 1차 신청 기간이 언제야?</button>
+          <button type="button">동기 계절학기 수강신청은 언제 해?</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <form id="f">
+    <div class="row">
+      <select id="cat" aria-label="분야">
+        <option value="">전체</option>
+        <option value="haksa">학사</option>
+        <option value="scholarship">장학</option>
+        <option value="graduation">졸업</option>
+      </select>
+      <input id="q" maxlength="500" placeholder="궁금한 내용을 입력하세요" autocomplete="off">
+      <button class="send" id="send">보내기</button>
+    </div>
+  </form>
 
   <script src="config.js"></script>
   <script>
-    const btn = document.getElementById('btn');
-    btn.addEventListener('click', async () => {
-      const out = document.getElementById('out');
-      out.textContent = '호출 중...';
-      try {
-        const res = await fetch(API_URL + '/hello');
-        const data = await res.json();
-        out.textContent = 'HTTP ' + res.status + '\n' + JSON.stringify(data, null, 2);
-      } catch (e) {
-        out.textContent = '호출 실패: ' + e;
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('f');
+    const q = document.getElementById('q');
+    const cat = document.getElementById('cat');
+    const send = document.getElementById('send');
+    let sessionId = null;
+
+    function add(cls, text) {
+      const d = document.createElement('div');
+      d.className = 'msg ' + cls;
+      d.textContent = text;
+      chat.appendChild(d);
+      d.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      return d;
+    }
+
+    function showSources(box, sources) {
+      if (!sources || !sources.length) return;
+      const wrap = document.createElement('div');
+      wrap.className = 'sources';
+      for (const s of sources) {
+        const el = document.createElement('div');
+        el.className = 'src';
+        const head = document.createElement('div');
+        head.innerHTML = '<b>[' + s.n + ']</b> ';
+        head.appendChild(document.createTextNode(s.title));
+        const meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = (s.category || '') + (s.date ? ' · 게시일 ' + s.date : '');
+        el.append(head, meta);
+        if (s.url) {
+          const a = document.createElement('a');
+          a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = '원문 보기';
+          el.appendChild(a);
+        }
+        wrap.appendChild(el);
       }
+      box.appendChild(wrap);
+    }
+
+    async function ask(text) {
+      add('user', text);
+      const wait = add('bot', '문서를 찾는 중...');
+      send.disabled = true;
+      try {
+        const res = await fetch(API_URL + '/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: text, category: cat.value, sessionId })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+        sessionId = data.sessionId;
+        wait.textContent = data.answer.replace(/\*\*/g, '');
+        showSources(wait, data.sources);
+      } catch (e) {
+        wait.classList.add('err');
+        wait.textContent = '오류: ' + e.message;
+      } finally {
+        send.disabled = false;
+        q.focus();
+      }
+    }
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = q.value.trim();
+      if (!text) return;
+      q.value = '';
+      ask(text);
     });
-    // 주소 끝에 #test를 붙이면 열자마자 한 번 호출한다 (확인 화면 캡처용)
-    if (location.hash === '#test') btn.click();
+    document.querySelectorAll('.examples button').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
+
+    // 주소에 ?q=질문&cat=분야 를 붙이면 열자마자 질문한다 (시연·캡처용)
+    const params = new URLSearchParams(location.search);
+    if (params.get('cat')) cat.value = params.get('cat');
+    if (params.get('q')) ask(params.get('q'));
   </script>
 </body>
 </html>
