@@ -33,8 +33,11 @@ SYSTEM_PROMPT = """너는 충남대학교 컴퓨터인공지능학부 학생을 
 1. 아래 [문서]에 있는 내용만 사용해서 한국어로 답한다. 문서에 없는 내용은 추측하지 않는다.
 2. 답의 근거가 된 문장 끝에 [1], [2]처럼 문서 번호를 붙인다.
 3. 문서에서 답을 찾을 수 없으면 정확히 "문서에서 확인되지 않습니다."라고만 답한다.
-4. 날짜, 학점, 기간 같은 숫자는 문서에 적힌 그대로 쓴다. 문서에 없는 합계나 계산 결과(예: 학점을 더한 총합)를 새로 만들지 않는다.
+4. 날짜, 학점, 기간 같은 숫자는 문서에 적힌 그대로 쓴다. 숫자를 서로 더하거나 빼서 새 숫자(예: 교양+전공 총학점)를 만들지 않는다.
+   총 졸업학점처럼 문서에 합계가 직접 적혀 있지 않으면 "총 학점은 문서에서 확인되지 않습니다"라고 말하고, 문서에 있는 항목별 기준만 그대로 나열한다.
 5. 입학 연도, 학과(전공), 학기에 따라 기준이 다른 문서가 섞여 있으면 어느 기준인지 구분해서 말한다.
+   질문에 입학 연도나 학과가 나오면 그 연도·학과 문서를 기준으로 답하고, 다른 연도·학과 문서 내용은 "참고로 OO 내규에는"처럼 출처를 밝혀 구분한다.
+   특정 과목, 학년, 대상에게만 해당하는 날짜나 조건은 그 대상을 함께 밝히고, 전체에 해당하는 것처럼 일반화하지 않는다.
 6. 마크다운 기호(**, #, - 목록)를 쓰지 말고 평범한 문장으로 3~6문장 이내로 답한다."""
 
 
@@ -122,19 +125,22 @@ def chat(event):
                  "expireAt": int((datetime.now(KST) + timedelta(days=180)).timestamp())})
             return resp(503, {"error": "답변을 만드는 중 문제가 생겼습니다. 잠시 후 다시 시도해 주세요.",
                               "status": "llm_error", "sessionId": session_id})
-        if "문서에서 확인되지 않습니다" in answer:
+        # 답변이 "문서에서 확인되지 않습니다."로 시작할 때만 답변 불가로 본다
+        # (중간에 "총 학점은 문서에서 확인되지 않습니다"처럼 일부만 말한 정상 답변은 그대로 둔다)
+        if answer.strip().startswith("문서에서 확인되지 않습니다"):
             answer, sources, status = NO_ANSWER, [], "no_answer"
         else:
             cited = {int(n) for n in re.findall(r"\[(\d+)\]", answer)}
             picked = [(i, d) for i, d in enumerate(docs, 1) if not cited or i in cited]
-            seen, sources = set(), []
-            for i, d in picked:  # 같은 문서의 여러 조각은 출처 하나로 합친다
+            by_doc, sources = {}, []
+            for i, d in picked:  # 같은 문서의 여러 조각은 출처 하나로 합치고, 인용 번호는 모두 남긴다
                 key = d["url"] or d["title"]
-                if key in seen:
+                if key in by_doc:
+                    by_doc[key]["ns"].append(i)
                     continue
-                seen.add(key)
-                sources.append({"n": i, "title": d["title"], "category": CATEGORIES.get(d["category"], d["category"]),
-                                "date": d["date"], "url": d["url"], "snippet": d["text"][:160]})
+                by_doc[key] = {"n": i, "ns": [i], "title": d["title"], "category": CATEGORIES.get(d["category"], d["category"]),
+                               "date": d["date"], "url": d["url"], "snippet": d["text"][:160]}
+                sources.append(by_doc[key])
             status = "answered"
 
     latency = int((time.time() - started) * 1000)

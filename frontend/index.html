@@ -22,7 +22,8 @@
     .src b { color: var(--main); }
     .src .meta { color: var(--muted); font-size: 12px; }
     .src a { color: var(--main); }
-    .hint { color: var(--muted); font-size: 13px; }
+    .hint { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .welcome { white-space: normal; }
     .examples button { margin: 4px 4px 0 0; border: 1px solid var(--line); background: #fff; border-radius: 16px; padding: 6px 12px; cursor: pointer; font-size: 13px; }
     form { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid var(--line); padding: 10px 16px; }
     .row { max-width: 760px; margin: 0 auto; display: flex; gap: 8px; }
@@ -39,8 +40,9 @@
   </header>
   <main>
     <div id="chat">
-      <div class="msg bot">안녕하세요! 학사, 장학, 졸업 요건에 대해 물어보세요. 답변에 참고한 문서도 함께 보여 드려요.
-<span class="hint">※ 학부 홈페이지에 공개된 문서만 사용합니다. 중요한 내용은 원문 링크에서 꼭 다시 확인해 주세요.</span>
+      <div class="msg bot welcome">
+        <div>안녕하세요! 학사, 장학, 졸업 요건에 대해 물어보세요. 답변에 참고한 문서도 함께 보여 드려요.</div>
+        <div class="hint">※ 학부 홈페이지에 공개된 문서만 사용합니다. 중요한 내용은 원문 링크에서 꼭 다시 확인해 주세요.</div>
         <div class="examples">
           <button type="button">졸업하려면 몇 학점을 들어야 하나요?</button>
           <button type="button">국가장학금 1차 신청 기간이 언제야?</button>
@@ -88,7 +90,8 @@
         const el = document.createElement('div');
         el.className = 'src';
         const head = document.createElement('div');
-        head.innerHTML = '<b>[' + s.n + ']</b> ';
+        const nums = (s.ns && s.ns.length ? s.ns : [s.n]).map(n => '[' + n + ']').join('');
+        head.innerHTML = '<b>' + nums + '</b> ';
         head.appendChild(document.createTextNode(s.title));
         const meta = document.createElement('div');
         meta.className = 'meta';
