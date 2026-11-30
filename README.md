@@ -23,8 +23,8 @@ docs/             주차별 과제 자료 (구성도 등)
 ## 진행 상황
 
 - [x] 1주차: 서비스 기획 및 AWS 아키텍처 설계 ([기획서](docs/week1-planning/planning.md))
-- [x] 2주차: AWS 환경 및 개발 환경 구성, 테스트 API 배포
-- [x] 3주차: RAG 챗봇 MVP (문서 검색 → 답변 생성 → 출처 표시)
+- [x] 2주차: AWS 환경 및 개발 환경 구성, 테스트 API 배포 ([보고서](docs/week2-setup/setup-report.md))
+- [x] 3주차: RAG 챗봇 MVP (문서 검색 → 답변 생성 → 출처 표시) ([보고서](docs/week3-mvp/report.md), [디버깅 이력](docs/week3-mvp/debug-log.md))
 - [ ] 이후: 문서 자동 수집(EventBridge), Cognito 로그인
 
 ## 2주차 AWS 구성 (서울 리전 ap-northeast-2)
