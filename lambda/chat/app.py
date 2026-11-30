@@ -16,7 +16,7 @@ import boto3
 
 KST = timezone(timedelta(hours=9))
 KB_ID = os.environ.get("KB_ID", "")
-MODEL_ID = os.environ.get("MODEL_ID", "global.anthropic.claude-haiku-5-5")
+MODEL_ID = os.environ.get("MODEL_ID", "global.anthropic.claude-haiku-4-5-20251001-v1:0")
 TABLE = os.environ.get("TABLE", "campus-chatbot-chat-history")
 MIN_SCORE = float(os.environ.get("MIN_SCORE", "0.62"))
 TOP_K = int(os.environ.get("TOP_K", "5"))
